@@ -4,7 +4,6 @@ SentinelBoard is an intelligence monitoring dashboard built around a collector-w
 
 ## High-Level Flow
 
-```txt
 User
  ->
 Next.js Dashboard

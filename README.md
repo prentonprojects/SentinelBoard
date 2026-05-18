@@ -40,7 +40,6 @@ It lets users create private watchlists, add public RSS sources, collect matchin
 
 ## Architecture
 
-```txt
 RSS Sources / Mock Collector
           ↓
 Python Worker

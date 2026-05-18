@@ -1,0 +1,69 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: sentinelboard-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sentinelboard
+      POSTGRES_USER: sentinel
+      POSTGRES_PASSWORD: sentinelpass
+    ports:
+      - "5432:5432"
+    volumes:
+      - sentinelboard_pgdata:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  redis:
+    image: redis:7
+    container_name: sentinelboard-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: ./backend
+    container_name: sentinelboard-backend
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - redis
+    environment:
+      DATABASE_URL: postgresql+psycopg2://sentinel:sentinelpass@postgres:5432/sentinelboard
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET: change-this-secret
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+
+  worker:
+    build: ./worker
+    container_name: sentinelboard-worker
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - redis
+      - backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://sentinel:sentinelpass@postgres:5432/sentinelboard
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./worker:/worker
+
+  frontend:
+    build: ./frontend
+    container_name: sentinelboard-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_WS_URL: ws://localhost:8000/ws/events
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+volumes:
+  sentinelboard_pgdata:
